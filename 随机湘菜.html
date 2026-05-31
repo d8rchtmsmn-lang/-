@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🎲 随机湘菜生成器</title>
+    <style>
+        :root {
+            --red: #c41e3a;
+            --dark: #1a1a2e;
+            --card-bg: #fff8f0;
+            --gold: #d4a017;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            min-height: 100vh;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', sans-serif;
+            padding: 20px;
+        }
+
+        .bg-pattern {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            pointer-events: none;
+            opacity: 0.03;
+            background-image:
+                radial-gradient(circle at 20% 30%, #c41e3a 1px, transparent 1px),
+                radial-gradient(circle at 80% 70%, #d4a017 1px, transparent 1px),
+                radial-gradient(circle at 50% 50%, #fff 1px, transparent 1px);
+            background-size: 60px 60px, 80px 80px, 100px 100px;
+        }
+
+        .container {
+            position: relative;
+            z-index: 1;
+            text-align: center;
+        }
+
+        .title-area {
+            margin-bottom: 30px;
+        }
+
+        .subtitle {
+            color: #d4a017;
+            font-size: 14px;
+            letter-spacing: 8px;
+            text-transform: uppercase;
+            margin-bottom: 8px;
+        }
+
+        h1 {
+            color: #fff;
+            font-size: 48px;
+            font-weight: 900;
+            text-shadow: 0 0 40px rgba(196, 30, 58, 0.5);
+            margin-bottom: 10px;
+        }
+
+        .title-emoji {
+            display: inline-block;
+            animation: bounce 1s ease-in-out infinite;
+        }
+
+        @keyframes bounce {
+            0%,
+            100% {
+                transform: translateY(0);
+            }
+            50% {
+                transform: translateY(-10px);
+            }
+        }
+
+        .card {
+            background: var(--card-bg);
+            border-radius: 24px;
+            padding: 48px 40px 40px;
+            max-width: 520px;
+            width: 90vw;
+            box-shadow:
+                0 20px 60px rgba(0, 0, 0, 0.4),
+                0 0 0 2px rgba(212, 160, 23, 0.3),
+                0 0 80px rgba(196, 30, 58, 0.15);
+            position: relative;
+            overflow: hidden;
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+
+        .card:hover {
+            transform: translateY(-4px);
+            box-shadow:
+                0 24px 70px rgba(0, 0, 0, 0.5),
+                0 0 0 2px rgba(212, 160, 23, 0.5),
+                0 0 100px rgba(196, 30, 58, 0.25);
+        }
+
+        .card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, #c41e3a, #d4a017, #c41e3a);
+        }
+
+        .dish-emoji {
+            font-size: 80px;
+            margin-bottom: 16px;
+            animation: float 3s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%,
+            100% {
+                transform: translateY(0) rotate(0deg);
+            }
+            25% {
+                transform: translateY(-8px) rotate(3deg);
+            }
+            75% {
+                transform: translateY(4px) rotate(-3deg);
+            }
+        }
+
+        .dish-name {
+            font-size: 36px;
+            font-weight: 900;
+            color: #1a1a2e;
+            margin-bottom: 8px;
+            letter-spacing: 4px;
+        }
+
+        .dish-name-en {
+            font-size: 13px;
+            color: #999;
+            letter-spacing: 2px;
+            margin-bottom: 20px;
+            font-style: italic;
+        }
+
+        .divider {
+            width: 60px;
+            height: 2px;
+            background: linear-gradient(90deg, #c41e3a, #d4a017);
+            margin: 0 auto 20px;
+            border-radius: 1px;
+        }
+
+        .info-row {
+            display: flex;
+            justify-content: center;
+            gap: 24px;
+            margin-bottom: 16px;
+            flex-wrap: wrap;
+        }
+
+        .info-tag {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            background: #fff;
+            padding: 8px 18px;
+            border-radius: 100px;
+            font-size: 13px;
+            color: #555;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+        }
+
+        .info-tag .icon {
+            font-size: 16px;
+        }
+
+        .spice-level {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .pepper {
+            color: #c41e3a;
+            font-size: 16px;
+        }
+        .pepper.faded {
+            color: #ddd;
+        }
+
+        .description {
+            color: #555;
+            font-size: 15px;
+            line-height: 1.8;
+            margin-bottom: 24px;
+            text-align: left;
+            padding: 0 10px;
+        }
+
+        .ingredients {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            justify-content: center;
+            margin-bottom: 28px;
+        }
+
+        .ingredient {
+            background: linear-gradient(135deg, #fff5f5, #fff0e0);
+            color: #c41e3a;
+            padding: 5px 14px;
+            border-radius: 100px;
+            font-size: 13px;
+            border: 1px solid rgba(196, 30, 58, 0.15);
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: linear-gradient(135deg, #c41e3a, #e8453c);
+            color: #fff;
+            border: none;
+            padding: 14px 40px;
+            font-size: 18px;
+            border-radius: 100px;
+            cursor: pointer;
+            font-weight: 700;
+            letter-spacing: 2px;
+            transition: all 0.3s;
+            box-shadow: 0 8px 24px rgba(196, 30, 58, 0.35);
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 32px rgba(196, 30, 58, 0.5);
+            background: linear-gradient(135deg, #d4203e, #f04a41);
+        }
+
+        .btn:active {
+            transform: scale(0.96);
+            transition: transform 0.1s;
+        }
+
+        .btn-emoji {
+            display: inline-block;
+            transition: transform 0.3s;
+        }
+
+        .btn:hover .btn-emoji {
+            transform: rotate(180deg);
+        }
+
+        .counter {
+            color: rgba(255, 255, 255, 0.5);
+            font-size: 12px;
+            margin-top: 20px;
+            letter-spacing: 2px;
+        }
+
+        .footer {
+            position: fixed;
+            bottom: 20px;
+            left: 0;
+            right: 0;
+            text-align: center;
+            color: rgba(255, 255, 255, 0.3);
+            font-size: 11px;
+            letter-spacing: 2px;
+        }
+
+        /* Fade in animation */
+        .fade-in {
+            animation: fadeIn 0.5s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="bg-pattern"></div>
+
+    <div class="container">
+        <div class="title-area">
+            <p class="subtitle">HUNAN CUISINE</p>
+            <h1>湘<span class="title-emoji">🌶️</span>菜</h1>
+        </div>
+
+        <div class="card" id="card">
+            <div class="dish-emoji" id="dishEmoji">🍲</div>
+            <div class="dish-name" id="dishName">---</div>
+            <div class="dish-name-en" id="dishNameEn">---</div>
+            <div class="divider"></div>
+
+            <div class="info-row">
+                <span class="info-tag">
+                    <span class="icon" id="categoryIcon">🍽️</span>
+                    <span id="category">---</span>
+                </span>
+                <span class="info-tag">
+                    <span>🌡️ 辣度</span>
+                    <span class="spice-level" id="spiceLevel">---</span>
+                </span>
+                <span class="info-tag">
+                    <span class="icon">⏱️</span>
+                    <span id="cookTime">---</span>
+                </span>
+            </div>
+
+            <p class="description" id="description">点击下方按钮，随机探索一道湘菜</p>
+
+            <div class="ingredients" id="ingredients">
+                <span class="ingredient">--</span>
+            </div>
+
+            <button class="btn" onclick="generateDish()">
+                <span class="btn-emoji">🎲</span> 再摇一道
+            </button>
+        </div>
+
+        <p class="counter" id="counter">今日已品鉴 0 道湘菜</p>
+    </div>
+
+    <div class="footer">🌶️ 辣味烈性一相逢，便胜却人间无数</div>
+
+    <script>
+        const dishes = [
+            {
+                name: '剁椒鱼头',
+                nameEn: 'Steamed Fish Head with Chopped Chili',
+                emoji: '🐟',
+                category: '经典名菜',
+                categoryIcon: '👑',
+                spice: 4,
+                cookTime: '25分钟',
+                description: '湘菜头牌，选用肥嫩的鳙鱼头，铺满红艳的剁辣椒，上笼蒸制。鱼头的鲜嫩与剁椒的咸辣在蒸汽中交融，上桌前浇一勺滚烫热油，滋啦作响，香气直冲天灵盖。鱼肉嫩滑如豆腐，汤汁拌饭更是一绝。',
+                ingredients: ['鳙鱼头', '剁辣椒', '豆豉', '姜', '蒜', '葱花', '蒸鱼豉油']
+            }, {
+                name: '辣椒炒肉',
+                nameEn: 'Stir-fried Pork with Chili Peppers',
+                emoji: '🥩',
+                category: '家常必点',
+                categoryIcon: '🏠',
+                spice: 3,
+                cookTime: '10分钟',
+                description: '湘菜的灵魂，湖南人餐桌上的"下饭第一神器"。五花肉切薄片煸至微焦，配以螺丝椒大火爆炒，豆豉和蒜片点睛。肉片焦香四溢，辣椒脆嫩鲜辣，一盘能干掉三碗米饭。',
+                ingredients: ['五花肉', '螺丝椒', '豆豉', '大蒜', '生抽', '老抽', '料酒']
+            }, {
+                name: '毛氏红烧肉',
+                nameEn: "Mao's Braised Pork Belly",
+                emoji: '🍖',
+                category: '经典名菜',
+                categoryIcon: '👑',
+                spice: 1,
+                cookTime: '90分钟',
+                description: '据传毛主席最爱的一道菜。与普通红烧肉不同，湘式做法不放酱油，仅用糖色上色。五花肉块先煎至四面金黄，再加糖、姜、八角、桂皮慢炖，成品色泽红亮如琥珀，肥而不腻，入口即化。',
+                ingredients: ['五花肉', '冰糖', '八角', '桂皮', '姜', '料酒', '干辣椒']
+            }, {
+                name: '东安子鸡',
+                nameEn: "Dong'an Braised Chicken",
+                emoji: '🐔',
+                category: '经典名菜',
+                categoryIcon: '👑',
+                spice: 3,
+                cookTime: '30分钟',
+                description: '八大湘菜之首，始于唐代的千年名菜。选用嫩子鸡切块，加姜丝、花椒、米醋一同烹制。酸、辣、鲜、麻、嫩五味交织，姜丝的辛香和米醋的醇酸是这道菜的灵魂所在。',
+                ingredients: ['嫩子鸡', '生姜', '花椒', '米醋', '干辣椒', '盐', '料酒']
+            }, {
+                name: '腊味合蒸',
+                nameEn: 'Steamed Assorted Cured Meats',
+                emoji: '🥓',
+                category: '经典名菜',
+                categoryIcon: '👑',
+                spice: 1,
+                cookTime: '40分钟',
+                description: '湖南腊味的巅峰演绎。将腊肉、腊鱼、腊肠三样合于一盘，加豆豉、干辣椒上笼蒸制。蒸汽将腊味油脂逼出，三种腊香相互渗透，咸香浓郁，色泽油亮，是冬日里最温暖的味道。',
+                ingredients: ['腊肉', '腊鱼', '腊肠', '豆豉', '干辣椒', '姜', '蒜']
+            }, {
+                name: '口味虾',
+                nameEn: 'Hunan-Style Spicy Crayfish',
+                emoji: '🦞',
+                category: '夜市之王',
+                categoryIcon: '🌙',
+                spice: 5,
+                cookTime: '30分钟',
+                description: '湖南夜市无可争议的霸主。小龙虾入滚油爆红，加紫苏、蒜蓉、辣椒、花椒、八角等数十种香料猛火爆炒，再焖煮入味。红艳的虾壳裹满酱汁，剥开虾肉弹牙鲜辣，吃完还要嘬手指。',
+                ingredients: ['小龙虾', '紫苏', '干辣椒', '花椒', '蒜蓉', '八角', '豆瓣酱']
+            }, {
+                name: '小炒黄牛肉',
+                nameEn: 'Stir-fried Yellow Beef with Chili',
+                emoji: '🐂',
+                category: '家常必点',
+                categoryIcon: '🏠',
+                spice: 4,
+                cookTime: '8分钟',
+                description: '湘菜小炒的极致之作。黄牛肉逆纹切薄片，加泡椒、小米辣、野山椒三种辣椒同炒，芹菜增香增脆。火候是关键——大火爆炒十几秒即出锅，牛肉嫩滑多汁，辣得过瘾，下饭神器中的王者。',
+                ingredients: ['黄牛肉', '泡椒', '小米辣', '野山椒', '芹菜', '姜', '蒜', '生抽']
+            }, {
+                name: '攸县香干',
+                nameEn: "Youxian Smoked Tofu Stir-fry",
+                emoji: '🫘',
+                category: '家常必点',
+                categoryIcon: '🏠',
+                spice: 2,
+                cookTime: '10分钟',
+                description: '攸县特产的香干，质地紧实有嚼劲，烟熏味浓郁。切片后与五花肉、青红椒一同爆炒，香干吸饱了肉香和辣椒的鲜辣，越嚼越香，是湖南人从小吃到大的家乡味。',
+                ingredients: ['攸县香干', '五花肉', '青红椒', '大蒜', '生抽', '蚝油']
+            }, {
+                name: '酸豆角肉末',
+                nameEn: 'Stir-fried Minced Pork with Pickled Beans',
+                emoji: '🫙',
+                category: '家常必点',
+                categoryIcon: '🏠',
+                spice: 2,
+                cookTime: '8分钟',
+                description: '湖南家家户户都会腌一坛的酸豆角，切碎后与肉末同炒，酸香扑鼻，是"下饭界"的常青树。酸豆角的爽脆酸香配上肉末的鲜香，一勺盖在热米饭上，简单却让人停不下筷子。',
+                ingredients: ['酸豆角', '猪肉末', '干辣椒', '蒜', '姜', '生抽', '料酒']
+            }, {
+                name: '湘西外婆菜',
+                nameEn: 'Xiangxi Grandma Vegetables',
+                emoji: '🥬',
+                category: '家常必点',
+                categoryIcon: '🏠',
+                spice: 2,
+                cookTime: '10分钟',
+                description: '源自湘西苗家的传统菜肴。以萝卜干、梅干菜、芥菜等多种干菜为原料，与五花肉丁、辣椒同炒。干菜吸收了肉香和调料，咸鲜微辣，口感丰富，每一口都像外婆做的味道。',
+                ingredients: ['萝卜干', '梅干菜', '芥菜干', '五花肉', '干辣椒', '蒜', '豆豉']
+            }, {
+                name: '组庵豆腐',
+                nameEn: "Zu'an Bean Curd",
+                emoji: '🧈',
+                category: '经典名菜',
+                categoryIcon: '👑',
+                spice: 0,
+                cookTime: '60分钟',
+                description: '湘菜中少有的不辣名菜，源自民国时期湖南督军谭延闿（号组庵）的私厨。嫩豆腐先炸后煨，浇以鸡茸、火腿、干贝等熬制的顶汤，豆腐如海绵般吸满鲜汁，入口绵密鲜香，是功夫菜中的极品。',
+                ingredients: ['嫩豆腐', '鸡茸', '火腿', '干贝', '鸡汤', '鸡蛋清', '淀粉']
+            }, {
+                name: '永州血鸭',
+                nameEn: 'Yongzhou Blood Duck',
+                emoji: '🦆',
+                category: '地方特色',
+                categoryIcon: '📍',
+                spice: 4,
+                cookTime: '35分钟',
+                description: '永州招牌菜，做法独特——鸭块炒至将熟时，淋入新鲜鸭血快速翻炒，让每一块鸭肉都裹上一层褐红色的"血衣"。鸭肉鲜嫩，鸭血凝固后形成独特焦香，配上山胡椒油，风味绝伦。',
+                ingredients: ['鸭子', '新鲜鸭血', '山胡椒油', '干辣椒', '姜', '蒜', '料酒']
+            }, {
+                name: '发丝百叶',
+                nameEn: 'Shredded Beef Tripe',
+                emoji: '🐄',
+                category: '经典名菜',
+                categoryIcon: '👑',
+                spice: 3,
+                cookTime: '15分钟',
+                description: '刀工菜的极致展现。牛百叶切得细如发丝，根根均匀，入油锅爆炒几秒即出。配以冬笋丝、红椒丝、香菜段，白绿红相间，百叶脆嫩爽口，酸辣开胃，考验厨师的刀工和火候。',
+                ingredients: ['牛百叶', '冬笋', '红椒', '香菜', '米醋', '盐', '香油']
+            }, {
+                name: '湘味金钱蛋',
+                nameEn: 'Hunan Golden Coin Eggs',
+                emoji: '🥚',
+                category: '家常必点',
+                categoryIcon: '🏠',
+                spice: 2,
+                cookTime: '15分钟',
+                description: '水煮蛋切片煎至两面金黄，形似铜钱而得名。煎蛋片与青红椒、豆豉、蒜片一同翻炒，蛋白焦香，蛋黄绵密，吸收了辣椒和豆豉的咸香，外焦里嫩，简单却美味至极。',
+                ingredients: ['鸡蛋', '青红椒', '豆豉', '蒜', '生抽', '盐']
+            }, {
+                name: '芷江鸭',
+                nameEn: 'Zhijiang Braised Duck',
+                emoji: '🦆',
+                category: '地方特色',
+                categoryIcon: '📍',
+                spice: 3,
+                cookTime: '60分钟',
+                description: '怀化芷江侗族自治县的传统名菜。整鸭先炸后煨，加入桂皮、八角、草果、甜面酱等调料慢炖。成品色泽酱红，鸭肉酥烂脱骨，酱香浓郁中带着微微甜辣，是侗家人待客的最高礼遇。',
+                ingredients: ['整鸭', '甜面酱', '桂皮', '草果', '干辣椒', '冰糖', '酱油']
+            }, {
+                name: '擂辣椒皮蛋',
+                nameEn: 'Pounded Chili with Century Egg',
+                emoji: '🥚',
+                category: '凉菜开胃',
+                categoryIcon: '❄️',
+                spice: 3,
+                cookTime: '10分钟',
+                description: '湖南最经典的凉菜。青椒在火上烤至虎皮状，剥皮后与皮蛋、蒜瓣一同放入擂钵，用擂槌捣碎拌匀。辣椒的烟熏焦香、皮蛋的醇厚、蒜的辛辣在擂打中完美融合，开胃下饭一绝。',
+                ingredients: ['青椒', '皮蛋', '大蒜', '盐', '香油', '生抽']
+            }, {
+                name: '剁椒芽白',
+                nameEn: 'Stir-fried Cabbage with Chopped Chili',
+                emoji: '🥬',
+                category: '家常必点',
+                categoryIcon: '🏠',
+                spice: 2,
+                cookTime: '5分钟',
+                description: '最简单的湘式蔬菜，却是湖南人餐桌上的日常。芽白（白菜嫩心）大火快炒，加一勺自家腌的剁辣椒，脆嫩清甜中带着鲜辣，简单清爽却能解腻开胃，是整顿饭的"清口担当"。',
+                ingredients: ['芽白', '剁辣椒', '蒜', '盐', '猪油']
+            }, {
+                name: '臭豆腐',
+                nameEn: 'Changsha Stinky Tofu',
+                emoji: '🧆',
+                category: '小吃传奇',
+                categoryIcon: '🔥',
+                spice: 4,
+                cookTime: '20分钟',
+                description: '长沙小吃界的流量担当。豆腐经卤水发酵至黝黑发亮，入油锅炸至外焦里嫩，戳破后灌入蒜水、辣椒油、萝卜丁调制的酱汁。闻着臭吃着香，外皮酥脆内里爆浆，是敢吃一口就停不下来的魔力小吃。',
+                ingredients: ['臭豆腐坯', '蒜水', '辣椒油', '萝卜干', '香菜', '卤水']
+            }, {
+                name: '糖油粑粑',
+                nameEn: 'Sugar Oil Rice Cake',
+                emoji: '🍡',
+                category: '小吃传奇',
+                categoryIcon: '🔥',
+                spice: 0,
+                cookTime: '15分钟',
+                description: '长沙人从小吃到大的甜蜜记忆。糯米粉团搓成圆饼，入红糖油锅中慢火炸至金黄，外皮焦脆裹着晶莹的糖衣，内里软糯拉丝。甜而不腻，趁热吃一口，是湘江边最温暖的烟火气。',
+                ingredients: ['糯米粉', '红糖', '菜籽油', '水']
+            }, {
+                name: '外婆菜炒鸡蛋',
+                nameEn: 'Grandma Vegetables with Scrambled Eggs',
+                emoji: '🍳',
+                category: '家常必点',
+                categoryIcon: '🏠',
+                spice: 2,
+                cookTime: '8分钟',
+                description: '外婆菜的经典变式。鸡蛋打散炒至蓬松金黄，加入湘西外婆菜一同翻炒，蛋香与干菜的咸香交织。简单快手却美味无比，配粥配饭都是一流，是湖南人早餐桌上的常客。',
+                ingredients: ['鸡蛋', '外婆菜', '葱花', '盐', '食用油']
+            }
+        ];
+
+        let count = 0;
+
+        function renderSpice(level) {
+            let html = '';
+            for (let i = 1; i <= 5; i++) {
+                if (i <= level) {
+                    html += '<span class="pepper">🌶️</span>';
+                } else {
+                    html += '<span class="pepper faded">🌶️</span>';
+                }
+            }
+            return html;
+        }
+
+        function generateDish() {
+            const idx = Math.floor(Math.random() * dishes.length);
+            const dish = dishes[idx];
+
+            const card = document.getElementById('card');
+
+            // Remove and re-add fade-in
+            card.classList.remove('fade-in');
+            void card.offsetWidth; // trigger reflow
+            card.classList.add('fade-in');
+
+            document.getElementById('dishEmoji').textContent = dish.emoji;
+            document.getElementById('dishName').textContent = dish.name;
+            document.getElementById('dishNameEn').textContent = dish.nameEn;
+            document.getElementById('categoryIcon').textContent = dish.categoryIcon;
+            document.getElementById('category').textContent = dish.category;
+            document.getElementById('spiceLevel').innerHTML = renderSpice(dish.spice);
+            document.getElementById('cookTime').textContent = dish.cookTime;
+            document.getElementById('description').textContent = dish.description;
+
+            const ingContainer = document.getElementById('ingredients');
+            ingContainer.innerHTML = dish.ingredients
+                .map(ing => `<span class="ingredient">${ing}</span>`)
+                .join('');
+
+            count++;
+            document.getElementById('counter').textContent =
+                `今日已品鉴 ${count} 道湘菜`;
+        }
+
+        // Generate first dish on load
+        generateDish();
+
+        // Also allow spacebar to regenerate
+        document.addEventListener('keydown', (e) => {
+            if (e.code === 'Space') {
+                e.preventDefault();
+                generateDish();
+            }
+        });
+    </script>
+</body>
+</html>
